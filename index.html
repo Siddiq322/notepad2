@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Notepad</title>
+<style>
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    max-width: 960px;
+    margin: 24px auto;
+    padding: 0 16px;
+    color: #222;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 16px;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .week-btn {
+    padding: 6px 12px;
+    border: 1px solid #999;
+    background: #f5f5f5;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .week-btn.active {
+    background: #333;
+    color: #fff;
+    border-color: #333;
+  }
+  .week {
+    display: grid;
+    gap: 24px;
+  }
+  .slot {
+    border: 1px solid #ccc;
+    padding: 16px;
+  }
+  .slot h2 {
+    font-size: 16px;
+    margin: 0 0 12px;
+  }
+  .field {
+    margin-bottom: 12px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  input[type="text"],
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid #999;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+  }
+  textarea {
+    min-height: 240px;
+    resize: vertical;
+    font-family: Consolas, "Courier New", monospace;
+    white-space: pre;
+    overflow: auto;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .actions button {
+    padding: 6px 14px;
+    border: 1px solid #999;
+    background: #f5f5f5;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .status {
+    font-size: 13px;
+    color: #555;
+  }
+</style>
+</head>
+<body>
+<h1>Code Notepad</h1>
+<nav id="weeks" aria-label="Weeks"></nav>
+<main id="weeksContainer"></main>
+
+<script>
+  const WEEK_COUNT = 10;
+  const SLOTS_PER_WEEK = 2;
+  const STORAGE_KEY = "code-notepad-v1";
+
+  const data = loadData();
+  const nav = document.getElementById("weeks");
+  const container = document.getElementById("weeksContainer");
+
+  for (let week = 1; week <= WEEK_COUNT; week++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "week-btn";
+    button.textContent = "Week " + week;
+    button.addEventListener("click", () => showWeek(week));
+    nav.appendChild(button);
+
+    const section = document.createElement("section");
+    section.className = "week";
+    section.dataset.week = String(week);
+    section.hidden = week !== 1;
+
+    for (let slot = 1; slot <= SLOTS_PER_WEEK; slot++) {
+      section.appendChild(createSlot(week, slot));
+    }
+
+    container.appendChild(section);
+  }
+
+  showWeek(1);
+
+  function createSlot(week, slot) {
+    const key = week + "-" + slot;
+    const saved = data[key] || {};
+    const article = document.createElement("article");
+    article.className = "slot";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "Slot " + slot;
+
+    const titleId = "title-" + key;
+    const codeId = "code-" + key;
+
+    const titleField = document.createElement("div");
+    titleField.className = "field";
+
+    const titleLabel = document.createElement("label");
+    titleLabel.htmlFor = titleId;
+    titleLabel.textContent = "Code title";
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.id = titleId;
+    titleInput.placeholder = "e.g. Hello World";
+    titleInput.value = saved.title || "";
+    titleInput.autocomplete = "off";
+
+    titleField.appendChild(titleLabel);
+    titleField.appendChild(titleInput);
+
+    const codeField = document.createElement("div");
+    codeField.className = "field";
+
+    const codeLabel = document.createElement("label");
+    codeLabel.htmlFor = codeId;
+    codeLabel.textContent = "Code";
+
+    const textarea = document.createElement("textarea");
+    textarea.id = codeId;
+    textarea.placeholder = "Paste your code here...";
+    textarea.spellcheck = false;
+    textarea.wrap = "off";
+    textarea.value = saved.code || "";
+
+    codeField.appendChild(codeLabel);
+    codeField.appendChild(textarea);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "Save";
+    saveButton.addEventListener("click", () => {
+      const title = titleInput.value;
+      const code = textarea.value;
+
+      if (title === "" && code === "") {
+        delete data[key];
+      } else {
+        data[key] = { title: title, code: code };
+      }
+
+      setStatus(saveData() ? "Saved." : "Could not save.", actions);
+    });
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "Copy";
+    copyButton.addEventListener("click", () => {
+      const code = textarea.value;
+      if (code === "") {
+        setStatus("Nothing to copy.", actions);
+        return;
+      }
+      copyText(code).then((ok) => {
+        setStatus(ok ? "Copied." : "Copy failed.", actions);
+      });
+    });
+
+    const clearButton = document.createElement("button");
+    clearButton.type = "button";
+    clearButton.textContent = "Clear";
+    clearButton.addEventListener("click", () => {
+      if (!confirm("Clear this slot? Its saved code will be removed.")) {
+        return;
+      }
+      titleInput.value = "";
+      textarea.value = "";
+      delete data[key];
+      saveData();
+      setStatus("Cleared.", actions);
+    });
+
+    const status = document.createElement("span");
+    status.className = "status";
+    status.setAttribute("aria-live", "polite");
+
+    actions.appendChild(saveButton);
+    actions.appendChild(copyButton);
+    actions.appendChild(clearButton);
+    actions.appendChild(status);
+
+    article.appendChild(heading);
+    article.appendChild(titleField);
+    article.appendChild(codeField);
+    article.appendChild(actions);
+
+    return article;
+  }
+
+  function showWeek(week) {
+    document.querySelectorAll(".week").forEach((section) => {
+      section.hidden = section.dataset.week !== String(week);
+    });
+    document.querySelectorAll(".week-btn").forEach((button, index) => {
+      button.classList.toggle("active", index + 1 === week);
+    });
+  }
+
+  function setStatus(message, actions) {
+    const status = actions.querySelector(".status");
+    status.textContent = message;
+    clearTimeout(status.hideTimer);
+    status.hideTimer = setTimeout(() => {
+      status.textContent = "";
+    }, 2000);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(
+        () => true,
+        () => fallbackCopy(text)
+      );
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    const temp = document.createElement("textarea");
+    temp.value = text;
+    temp.style.position = "fixed";
+    temp.style.opacity = "0";
+    document.body.appendChild(temp);
+    temp.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (error) {
+      ok = false;
+    }
+    document.body.removeChild(temp);
+    return ok;
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return {};
+      }
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    } catch (error) {
+      return {};
+    }
+    return {};
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+</script>
+</body>
+</html>
