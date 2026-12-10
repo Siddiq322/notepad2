@@ -12,39 +12,29 @@
     padding: 0 16px;
     color: #222;
   }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
   h1 {
     font-size: 22px;
-    margin: 0 0 16px;
+    margin: 0;
   }
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 20px;
+  .hint {
+    font-size: 13px;
+    color: #666;
+    margin: 0 0 20px;
   }
-  .week-btn {
-    padding: 6px 12px;
-    border: 1px solid #999;
-    background: #f5f5f5;
-    cursor: pointer;
-    font-size: 14px;
-  }
-  .week-btn.active {
-    background: #333;
-    color: #fff;
-    border-color: #333;
-  }
-  .week {
+  #list {
     display: grid;
-    gap: 24px;
+    gap: 20px;
   }
-  .slot {
+  .entry {
     border: 1px solid #ccc;
     padding: 16px;
-  }
-  .slot h2 {
-    font-size: 16px;
-    margin: 0 0 12px;
   }
   .field {
     margin-bottom: 12px;
@@ -66,7 +56,7 @@
     background: #fff;
   }
   textarea {
-    min-height: 240px;
+    min-height: 220px;
     resize: vertical;
     font-family: Consolas, "Courier New", monospace;
     white-space: pre;
@@ -78,7 +68,7 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  .actions button {
+  button {
     padding: 6px 14px;
     border: 1px solid #999;
     background: #f5f5f5;
@@ -89,68 +79,746 @@
     font-size: 13px;
     color: #555;
   }
+  .empty {
+    color: #666;
+    font-size: 14px;
+  }
 </style>
 </head>
 <body>
-<h1>Code Notepad</h1>
-<nav id="weeks" aria-label="Weeks"></nav>
-<main id="weeksContainer"></main>
+<div class="topbar">
+  <h1>Code Notepad</h1>
+  <button id="addButton" type="button">+ New code</button>
+</div>
+<p class="hint">Saved in this browser on this device only.</p>
+<main id="list"></main>
+<p id="empty" class="empty" hidden>No codes saved. Click "+ New code".</p>
 
 <script>
-  const WEEK_COUNT = 10;
-  const SLOTS_PER_WEEK = 2;
-  const STORAGE_KEY = "code-notepad-v1";
+  const STORAGE_KEY = "code-notepad-flat-v1";
 
-  const data = loadData();
-  const nav = document.getElementById("weeks");
-  const container = document.getElementById("weeksContainer");
+  const PRELOADED = [
+    {
+      title: "Linear Search in C",
+      code: String.raw`#include <stdio.h>
 
-  for (let week = 1; week <= WEEK_COUNT; week++) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "week-btn";
-    button.textContent = "Week " + week;
-    button.addEventListener("click", () => showWeek(week));
-    nav.appendChild(button);
+int main()
+{
+    int a[100], n, key, i;
 
-    const section = document.createElement("section");
-    section.className = "week";
-    section.dataset.week = String(week);
-    section.hidden = week !== 1;
+    printf("Enter number of elements: ");
+    scanf("%d", &n);
 
-    for (let slot = 1; slot <= SLOTS_PER_WEEK; slot++) {
-      section.appendChild(createSlot(week, slot));
+    printf("Enter elements: ");
+    for (i = 0; i < n; i++)
+        scanf("%d", &a[i]);
+
+    printf("Enter element to search: ");
+    scanf("%d", &key);
+
+    for (i = 0; i < n; i++)
+    {
+        if (a[i] == key)
+        {
+            printf("Element found at position %d", i + 1);
+            return 0;
+        }
     }
 
-    container.appendChild(section);
+    printf("Element not found");
+    return 0;
+}`
+    },
+    {
+      title: "BFS",
+      code: String.raw`#include <stdio.h>
+
+int a[20][20], visited[20], q[20], n;
+
+void bfs(int start)
+{
+    int front = 0, rear = 0, i, v;
+
+    q[rear++] = start;
+    visited[start] = 1;
+
+    while (front < rear)
+    {
+        v = q[front++];
+        printf("%d ", v);
+
+        for (i = 0; i < n; i++)
+        {
+            if (a[v][i] && !visited[i])
+            {
+                q[rear++] = i;
+                visited[i] = 1;
+            }
+        }
+    }
+}
+
+int main()
+{
+    int i, j, start;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter adjacency matrix:\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+            scanf("%d", &a[i][j]);
+
+    printf("Enter starting vertex: ");
+    scanf("%d", &start);
+
+    printf("BFS Traversal: ");
+    bfs(start);
+
+    return 0;
+}`
+    },
+    {
+      title: "DFS",
+      code: String.raw`#include <stdio.h>
+
+int G[10][10], visited[10], n;
+
+void DFS(int v)
+{
+    int i;
+    printf("%d ", v);
+    visited[v] = 1;
+
+    for (i = 0; i < n; i++)
+        if (G[v][i] == 1 && visited[i] == 0)
+            DFS(i);
+}
+
+int main()
+{
+    int i, j, start;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter adjacency matrix:\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+            scanf("%d", &G[i][j]);
+
+    printf("Enter starting vertex: ");
+    scanf("%d", &start);
+
+    printf("DFS Traversal: ");
+    DFS(start);
+
+    return 0;
+}`
+    },
+    {
+      title: "Iterative and Recursive Binary Search",
+      code: String.raw`#include <stdio.h>
+
+int recursiveSearch(int a[], int low, int high, int key)
+{
+    if (low > high)
+        return -1;
+
+    int mid = (low + high) / 2;
+
+    if (a[mid] == key)
+        return mid;
+    else if (key < a[mid])
+        return recursiveSearch(a, low, mid - 1, key);
+    else
+        return recursiveSearch(a, mid + 1, high, key);
+}
+
+int iterativeSearch(int a[], int n, int key)
+{
+    int low = 0, high = n - 1, mid;
+
+    while (low <= high)
+    {
+        mid = (low + high) / 2;
+
+        if (a[mid] == key)
+            return mid;
+        else if (key < a[mid])
+            high = mid - 1;
+        else
+            low = mid + 1;
+    }
+
+    return -1;
+}
+
+int main()
+{
+    int a[100], n, key, i, choice, result;
+
+    printf("Enter number of elements: ");
+    scanf("%d", &n);
+
+    printf("Enter elements in sorted order: ");
+    for (i = 0; i < n; i++)
+        scanf("%d", &a[i]);
+
+    printf("Enter element to search: ");
+    scanf("%d", &key);
+
+    printf("\n1. Iterative Binary Search");
+    printf("\n2. Recursive Binary Search");
+    printf("\nEnter your choice: ");
+    scanf("%d", &choice);
+
+    if (choice == 1)
+        result = iterativeSearch(a, n, key);
+    else if (choice == 2)
+        result = recursiveSearch(a, 0, n - 1, key);
+    else
+    {
+        printf("Invalid choice");
+        return 0;
+    }
+
+    if (result == -1)
+        printf("Element not found");
+    else
+        printf("Element found at position %d", result + 1);
+
+    return 0;
+}`
+    },
+    {
+      title: "Merge Sort and Time Complexity",
+      code: String.raw`#include <stdio.h>
+#include <time.h>
+
+int comparisons = 0;
+
+void merge(int a[], int l, int m, int r)
+{
+    int i = l, j = m + 1, k = 0, b[100];
+
+    while (i <= m && j <= r)
+    {
+        comparisons++;
+        if (a[i] <= a[j])
+            b[k++] = a[i++];
+        else
+            b[k++] = a[j++];
+    }
+
+    while (i <= m)
+        b[k++] = a[i++];
+
+    while (j <= r)
+        b[k++] = a[j++];
+
+    for (i = l, k = 0; i <= r; i++, k++)
+        a[i] = b[k];
+}
+
+void mergeSort(int a[], int l, int r)
+{
+    if (l < r)
+    {
+        int m = (l + r) / 2;
+        mergeSort(a, l, m);
+        mergeSort(a, m + 1, r);
+        merge(a, l, m, r);
+    }
+}
+
+int main()
+{
+    int a[100], n, i;
+    clock_t start, end;
+
+    printf("Enter number of elements: ");
+    scanf("%d", &n);
+
+    printf("Enter elements: ");
+    for (i = 0; i < n; i++)
+        scanf("%d", &a[i]);
+
+    start = clock();
+    mergeSort(a, 0, n - 1);
+    end = clock();
+
+    printf("Sorted array: ");
+    for (i = 0; i < n; i++)
+        printf("%d ", a[i]);
+
+    printf("\nComparisons: %d", comparisons);
+    printf("\nExecution time: %f seconds",
+           (double)(end - start) / CLOCKS_PER_SEC);
+
+    printf("\n\nTime Complexity:");
+    printf("\nBest Case: O(n log n)");
+    printf("\nAverage Case: O(n log n)");
+    printf("\nWorst Case: O(n log n)");
+    printf("\nAuxiliary Space: O(n)");
+
+    return 0;
+}`
+    },
+    {
+      title: "Prim's Algorithm",
+      code: String.raw`#include <stdio.h>
+
+#define INF 9999
+#define MAX 20
+
+int main()
+{
+    int graph[MAX][MAX], selected[MAX] = {0};
+    int n, i, j, edges = 0, min, x = 0, y = 0, cost = 0;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter adjacency matrix:\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+        {
+            scanf("%d", &graph[i][j]);
+            if (graph[i][j] == 0)
+                graph[i][j] = INF;
+        }
+
+    selected[0] = 1;
+
+    printf("\nEdges in Minimum Spanning Tree:\n");
+
+    while (edges < n - 1)
+    {
+        min = INF;
+
+        for (i = 0; i < n; i++)
+            if (selected[i])
+                for (j = 0; j < n; j++)
+                    if (!selected[j] && graph[i][j] < min)
+                    {
+                        min = graph[i][j];
+                        x = i;
+                        y = j;
+                    }
+
+        if (min == INF)
+        {
+            printf("Spanning tree not possible\n");
+            return 0;
+        }
+
+        printf("%d - %d : %d\n", x, y, min);
+        cost += min;
+        selected[y] = 1;
+        edges++;
+    }
+
+    printf("\nMinimum Cost = %d\n", cost);
+    return 0;
+}`
+    },
+    {
+      title: "Krushkal's Algorithm",
+      code: String.raw`#include <stdio.h>
+
+#define MAX 20
+
+int main()
+{
+    int cost[MAX][MAX], parent[MAX];
+    int n, i, j, a, b, u, v, min, edges = 0, total = 0;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter adjacency matrix:\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+        {
+            scanf("%d", &cost[i][j]);
+            if (cost[i][j] == 0)
+                cost[i][j] = 9999;
+        }
+
+    for (i = 0; i < n; i++)
+        parent[i] = i;
+
+    printf("\nEdges in Minimum Spanning Tree:\n");
+
+    while (edges < n - 1)
+    {
+        min = 9999;
+
+        for (i = 0; i < n; i++)
+            for (j = 0; j < n; j++)
+                if (cost[i][j] < min)
+                {
+                    min = cost[i][j];
+                    a = u = i;
+                    b = v = j;
+                }
+
+        if (min == 9999)
+        {
+            printf("Spanning tree not possible\n");
+            return 0;
+        }
+
+        while (parent[u] != u)
+            u = parent[u];
+
+        while (parent[v] != v)
+            v = parent[v];
+
+        if (u != v)
+        {
+            printf("%d - %d : %d\n", a, b, min);
+            total += min;
+            parent[v] = u;
+            edges++;
+        }
+
+        cost[a][b] = cost[b][a] = 9999;
+    }
+
+    printf("\nMinimum Cost = %d\n", total);
+    return 0;
+}`
+    },
+    {
+      title: "Job Sequencing with Deadlines",
+      code: String.raw`#include <stdio.h>
+
+int main()
+{
+    int n, i, j, max = 0, profit = 0;
+    int d[20], p[20], slot[20] = {0}, temp;
+
+    printf("Enter number of jobs: ");
+    scanf("%d", &n);
+
+    for (i = 0; i < n; i++)
+    {
+        printf("Enter deadline and profit of job %d: ", i + 1);
+        scanf("%d%d", &d[i], &p[i]);
+        if (d[i] > max)
+            max = d[i];
+    }
+
+    for (i = 0; i < n - 1; i++)
+        for (j = 0; j < n - i - 1; j++)
+            if (p[j] < p[j + 1])
+            {
+                temp = p[j];
+                p[j] = p[j + 1];
+                p[j + 1] = temp;
+
+                temp = d[j];
+                d[j] = d[j + 1];
+                d[j + 1] = temp;
+            }
+
+    if (max > n)
+        max = n;
+
+    printf("\nSelected Jobs: ");
+    for (i = 0; i < n; i++)
+        for (j = (d[i] < max ? d[i] : max) - 1; j >= 0; j--)
+            if (slot[j] == 0)
+            {
+                slot[j] = i + 1;
+                profit += p[i];
+                break;
+            }
+
+    for (i = 0; i < max; i++)
+        if (slot[i] != 0)
+            printf("J%d ", slot[i]);
+
+    printf("\nMaximum Profit = %d\n", profit);
+    return 0;
+}`
+    },
+    {
+      title: "Greedy Knapsack",
+      code: String.raw`#include <stdio.h>
+
+int main()
+{
+    int n, i, j;
+    float weight[20], profit[20], ratio[20];
+    float capacity, totalProfit = 0, temp;
+
+    printf("Enter number of items: ");
+    scanf("%d", &n);
+
+    for (i = 0; i < n; i++)
+    {
+        printf("Enter profit and weight of item %d: ", i + 1);
+        scanf("%f%f", &profit[i], &weight[i]);
+        ratio[i] = profit[i] / weight[i];
+    }
+
+    printf("Enter knapsack capacity: ");
+    scanf("%f", &capacity);
+
+    for (i = 0; i < n - 1; i++)
+        for (j = 0; j < n - i - 1; j++)
+            if (ratio[j] < ratio[j + 1])
+            {
+                temp = ratio[j];
+                ratio[j] = ratio[j + 1];
+                ratio[j + 1] = temp;
+
+                temp = profit[j];
+                profit[j] = profit[j + 1];
+                profit[j + 1] = temp;
+
+                temp = weight[j];
+                weight[j] = weight[j + 1];
+                weight[j + 1] = temp;
+            }
+
+    for (i = 0; i < n; i++)
+    {
+        if (capacity >= weight[i])
+        {
+            capacity -= weight[i];
+            totalProfit += profit[i];
+        }
+        else
+        {
+        }
+
+        totalProfit += ratio[i] * capacity;
+        break;
+    }
+
+    printf("Maximum Profit = %.2f\n", totalProfit);
+    return 0;
+}`
+    },
+    {
+      title: "Warshall's Shortest Path Algorithm (Floyd-Warshall)",
+      code: String.raw`#include <stdio.h>
+
+#define INF 9999
+
+int main()
+{
+    int a[20][20], n, i, j, k;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter cost adjacency matrix (0 for no edge):\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+        {
+            scanf("%d", &a[i][j]);
+            if (i != j && a[i][j] == 0)
+                a[i][j] = INF;
+        }
+
+    for (k = 0; k < n; k++)
+        for (i = 0; i < n; i++)
+            for (j = 0; j < n; j++)
+                if (a[i][k] != INF && a[k][j] != INF &&
+                    a[i][k] + a[k][j] < a[i][j])
+                    a[i][j] = a[i][k] + a[k][j];
+
+    printf("\nShortest Path Matrix:\n");
+    for (i = 0; i < n; i++)
+    {
+        for (j = 0; j < n; j++)
+            if (a[i][j] == INF)
+                printf("INF ");
+            else
+                printf("%d ", a[i][j]);
+        printf("\n");
+    }
+
+    return 0;
+}`
+    },
+    {
+      title: "Dijkstra's Shortest Path Algorithm",
+      code: String.raw`#include <stdio.h>
+
+#define INF 9999
+
+int main()
+{
+    int a[20][20], dist[20], visited[20] = {0};
+    int n, src, i, j, min, u;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter adjacency matrix (0 for no edge):\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+        {
+            scanf("%d", &a[i][j]);
+            if (i != j && a[i][j] == 0)
+                a[i][j] = INF;
+        }
+
+    printf("Enter source vertex (0 to %d): ", n - 1);
+    scanf("%d", &src);
+
+    for (i = 0; i < n; i++)
+        dist[i] = a[src][i];
+
+    dist[src] = 0;
+    visited[src] = 1;
+
+    for (i = 1; i < n; i++)
+    {
+        min = INF;
+        u = -1;
+
+        for (j = 0; j < n; j++)
+            if (!visited[j] && dist[j] < min)
+            {
+                min = dist[j];
+                u = j;
+            }
+
+        if (u == -1)
+            break;
+
+        visited[u] = 1;
+
+        for (j = 0; j < n; j++)
+            if (!visited[j] && a[u][j] != INF &&
+                dist[u] + a[u][j] < dist[j])
+                dist[j] = dist[u] + a[u][j];
+    }
+
+    printf("\nShortest distances from vertex %d:\n", src);
+    for (i = 0; i < n; i++)
+    {
+        if (dist[i] == INF)
+            printf("To %d = INF\n", i);
+        else
+            printf("To %d = %d\n", i, dist[i]);
+    }
+
+    return 0;
+}`
+    },
+    {
+      title: "Multistage Graph",
+      code: String.raw`#include <stdio.h>
+
+#define INF 9999
+
+int main()
+{
+    int cost[10][10], dist[10], path[10];
+    int n, i, j, min;
+
+    printf("Enter number of vertices: ");
+    scanf("%d", &n);
+
+    printf("Enter cost adjacency matrix (0 for no edge):\n");
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+        {
+            scanf("%d", &cost[i][j]);
+            if (i != j && cost[i][j] == 0)
+                cost[i][j] = INF;
+        }
+
+    dist[n - 1] = 0;
+
+    for (i = n - 2; i >= 0; i--)
+    {
+        min = INF;
+
+        for (j = i + 1; j < n; j++)
+        {
+            if (cost[i][j] != INF &&
+                cost[i][j] + dist[j] < min)
+            {
+                min = cost[i][j] + dist[j];
+                path[i] = j;
+            }
+        }
+
+        dist[i] = min;
+    }
+
+    printf("Shortest distance = %d\n", dist[0]);
+    printf("Shortest path: 0 ");
+
+    i = 0;
+    while (i != n - 1)
+    {
+        i = path[i];
+        printf("-> %d ", i);
+    }
+
+    return 0;
+}`
+    }
+  ];
+
+  const list = document.getElementById("list");
+  const emptyState = document.getElementById("empty");
+  const addButton = document.getElementById("addButton");
+
+  let entries = loadEntries();
+
+  entries.forEach((entry) => {
+    list.appendChild(createEntryElement(entry));
+  });
+  updateEmptyState();
+
+  addButton.addEventListener("click", addEntry);
+
+  function addEntry() {
+    const entry = { id: createId(), title: "", code: "" };
+    entries.unshift(entry);
+
+    const element = createEntryElement(entry);
+    list.prepend(element);
+    updateEmptyState();
+
+    if (!saveEntries()) {
+      alert("Could not save to this browser.");
+    }
+
+    element.querySelector("input[type='text']").focus();
   }
 
-  showWeek(1);
+  function createEntryElement(entry) {
+    const titleId = "title-" + entry.id;
+    const codeId = "code-" + entry.id;
 
-  function createSlot(week, slot) {
-    const key = week + "-" + slot;
-    const saved = data[key] || {};
     const article = document.createElement("article");
-    article.className = "slot";
-
-    const heading = document.createElement("h2");
-    heading.textContent = "Slot " + slot;
-
-    const titleId = "title-" + key;
-    const codeId = "code-" + key;
+    article.className = "entry";
 
     const titleField = document.createElement("div");
     titleField.className = "field";
 
     const titleLabel = document.createElement("label");
     titleLabel.htmlFor = titleId;
-    titleLabel.textContent = "Code title";
+    titleLabel.textContent = "Code name";
 
     const titleInput = document.createElement("input");
     titleInput.type = "text";
     titleInput.id = titleId;
-    titleInput.placeholder = "e.g. Hello World";
-    titleInput.value = saved.title || "";
+    titleInput.placeholder = "e.g. Linear Search in C";
+    titleInput.value = entry.title;
     titleInput.autocomplete = "off";
 
     titleField.appendChild(titleLabel);
@@ -168,7 +836,7 @@
     textarea.placeholder = "Paste your code here...";
     textarea.spellcheck = false;
     textarea.wrap = "off";
-    textarea.value = saved.code || "";
+    textarea.value = entry.code;
 
     codeField.appendChild(codeLabel);
     codeField.appendChild(textarea);
@@ -180,16 +848,9 @@
     saveButton.type = "button";
     saveButton.textContent = "Save";
     saveButton.addEventListener("click", () => {
-      const title = titleInput.value;
-      const code = textarea.value;
-
-      if (title === "" && code === "") {
-        delete data[key];
-      } else {
-        data[key] = { title: title, code: code };
-      }
-
-      setStatus(saveData() ? "Saved." : "Could not save.", actions);
+      entry.title = titleInput.value;
+      entry.code = textarea.value;
+      setStatus(saveEntries() ? "Saved." : "Could not save.", actions);
     });
 
     const copyButton = document.createElement("button");
@@ -206,18 +867,19 @@
       });
     });
 
-    const clearButton = document.createElement("button");
-    clearButton.type = "button";
-    clearButton.textContent = "Clear";
-    clearButton.addEventListener("click", () => {
-      if (!confirm("Clear this slot? Its saved code will be removed.")) {
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => {
+      if (!confirm("Delete this code?")) {
         return;
       }
-      titleInput.value = "";
-      textarea.value = "";
-      delete data[key];
-      saveData();
-      setStatus("Cleared.", actions);
+      entries = entries.filter((item) => item.id !== entry.id);
+      article.remove();
+      updateEmptyState();
+      if (!saveEntries()) {
+        alert("Could not save to this browser.");
+      }
     });
 
     const status = document.createElement("span");
@@ -226,10 +888,9 @@
 
     actions.appendChild(saveButton);
     actions.appendChild(copyButton);
-    actions.appendChild(clearButton);
+    actions.appendChild(deleteButton);
     actions.appendChild(status);
 
-    article.appendChild(heading);
     article.appendChild(titleField);
     article.appendChild(codeField);
     article.appendChild(actions);
@@ -237,13 +898,8 @@
     return article;
   }
 
-  function showWeek(week) {
-    document.querySelectorAll(".week").forEach((section) => {
-      section.hidden = section.dataset.week !== String(week);
-    });
-    document.querySelectorAll(".week-btn").forEach((button, index) => {
-      button.classList.toggle("active", index + 1 === week);
-    });
+  function updateEmptyState() {
+    emptyState.hidden = list.children.length > 0;
   }
 
   function setStatus(message, actions) {
@@ -282,25 +938,43 @@
     return ok;
   }
 
-  function loadData() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        return {};
-      }
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed;
-      }
-    } catch (error) {
-      return {};
-    }
-    return {};
+  function createId() {
+    return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
 
-  function saveData() {
+  function loadEntries() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter((item) => item && typeof item === "object")
+            .map((item) => ({
+              id: typeof item.id === "string" && item.id ? item.id : createId(),
+              title: typeof item.title === "string" ? item.title : "",
+              code: typeof item.code === "string" ? item.code : ""
+            }));
+        }
+      }
+    } catch (error) {
+      return PRELOADED.map((item) => ({
+        id: createId(),
+        title: item.title,
+        code: item.code
+      }));
+    }
+
+    return PRELOADED.map((item) => ({
+      id: createId(),
+      title: item.title,
+      code: item.code
+    }));
+  }
+
+  function saveEntries() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
       return true;
     } catch (error) {
       return false;
